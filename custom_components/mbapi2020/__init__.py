@@ -216,6 +216,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry):
             LOGGER.error("No masterdata found. Please check your account/credentials.")
             raise ConfigEntryNotReady("No masterdata found. Please check your account/credentials.")
 
+        # An HTTP 4xx answer with a JSON body arrives here like data. Without a vehicle list it says nothing
+        # about the account, so try again. The list of a fleet account may consist of fleets only.
+        if assigned_vins(masterdata) is None and not (isinstance(masterdata, dict) and "fleets" in masterdata):
+            raise ConfigEntryNotReady("Vehicle list not usable, probably an HTTP error answer")
+
         for fleet in masterdata.get("fleets", []):
             company_id = fleet.get("companyId")
             fleet_id = fleet.get("fleetId")
